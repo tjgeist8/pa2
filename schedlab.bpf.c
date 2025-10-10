@@ -14,6 +14,7 @@ enum ev_type {
     EV_SWITCH   = 2,
     EV_EXEC     = 3,
     EV_EXIT     = 4,
+    EV_FORK     = 5,
     EV_WAITLONG = 6,  /* wait latency >= threshold */
 };
 
@@ -310,3 +311,30 @@ int BPF_PROG(on_exit_btf, struct task_struct *p)
     bpf_ringbuf_submit(e, 0);
     return 0;
 }
+
+SEC("tp_bpf/sched_process_fork")
+int BPF_PROG(on_fork_btf, struct task_struct *p, struct task_struct *c)
+{
+	// Get our current timestamp
+	__u64 now = bpf_ktime_get_ns();
+
+	// Event structure
+	struct event *e;
+	
+	// Make space in the ring buffer for the event
+	e = bpf_ringbuf_reserve(&rb, sizeof(*e), 0);
+	if (!e) return 0;
+
+	// Event fields
+	e->ts_ns = now;
+	e->type = EV_FORK;
+	e->pid = BPF_CORE_READ(c,pid);
+
+	bpf_core_read_str(e->comm, sizeof(e->comm), &c->comm);
+
+	e->u.sw.prev_pid = BPF_CORE_READ(p, pid);
+	bpf_core_read_str(e->u.sw.prev_comm, sizeof(e->u.sw.prev_comm), &p->comm);
+
+	//submit to the ring buffer and return
+	bpf_ringbuf_submit(e, 0);
+	return 0; 

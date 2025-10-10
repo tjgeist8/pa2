@@ -39,6 +39,7 @@ enum ev_type {
     EV_SWITCH   = 2,
     EV_EXEC     = 3,
     EV_EXIT     = 4,
+    EV_FORK     = 5,
     EV_WAITLONG = 6,
 };
 
@@ -152,6 +153,11 @@ static int handle_event(void *ctx, void *data, size_t len)
                 fprintf(stdout, "[exec] pid=%u comm=%s\n", e->pid, e->comm); break;
             case EV_EXIT:
                 fprintf(stdout, "[exit] pid=%u comm=%s\n", e->pid, e->comm); break;
+	    case EV_FORK:
+		fprintf(stdout, "[fork] parent=%u(%s) -> child=%u(%s)\n",
+		    e->u.sw.prev_pid, e->u.sw.prev_comm,
+		    e->pid, e->comm);
+		break;
             case EV_WAITLONG:
                 fprintf(stdout, "[wait-alert] pid=%u comm=%s\n", e->pid, e->comm); break;
             }
@@ -227,7 +233,12 @@ static int handle_event(void *ctx, void *data, size_t len)
         } else if (e->type == EV_WAITLONG) {
             printf("%" PRIu64 ",wait_alert,%u,%s,,,%s,%s\n",
                 (uint64_t)e->ts_ns, e->pid, e->comm, "", "");
-        }
+        } else if (e->type == EV_FORK) {
+	    printf("%" PRIu64 ",fork,%u,%s,%u,%s\n",
+		(uint64_t)e->ts_ns,
+		e->u.sw.prev_pid, e->u.sw.prev_comm,
+		e->pid, e->comm);
+	}
         break;
 
     case MODE_LATENCY:
