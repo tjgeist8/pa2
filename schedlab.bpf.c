@@ -312,7 +312,7 @@ int BPF_PROG(on_exit_btf, struct task_struct *p)
     return 0;
 }
 
-SEC("tp_bpf/sched_process_fork")
+SEC("tp_btf/sched_process_fork")
 int BPF_PROG(on_fork_btf, struct task_struct *p, struct task_struct *c)
 {
 	// Get our current timestamp
@@ -338,3 +338,4 @@ int BPF_PROG(on_fork_btf, struct task_struct *p, struct task_struct *c)
 	//submit to the ring buffer and return
 	bpf_ringbuf_submit(e, 0);
 	return 0; 
+}
